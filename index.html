@@ -76,6 +76,13 @@
     .btn-save { width: 100%; padding: 12px; font-size: 15px; font-weight: 600; border-radius: var(--radius-sm); border: none; background: rgba(198,11,30,0.15); color: var(--red); cursor: pointer; }
     .btn-save:disabled { opacity: 0.3; cursor: default; }
     .btn-save:active:not(:disabled) { opacity: 0.7; }
+    .backup { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px; margin-top: 24px; }
+    .backup p { font-size: 14px; line-height: 1.45; color: var(--text2); margin-bottom: 12px; }
+    .backup p b { color: var(--text); font-weight: 600; }
+    .backup-btns { display: flex; gap: 10px; }
+    .backup-btns button { flex: 1; min-height: 46px; border: none; border-radius: var(--radius-sm); font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; }
+    .btn-backup { background: var(--yellow); color: #1a1400; }
+    .btn-restore { background: var(--bg3); color: var(--text); }
   </style>
 </head>
 <body>
@@ -162,6 +169,15 @@
       <button class="btn-save" id="btn-save" disabled onclick="savePeriod()">Guardar período</button>
     </div>
   </div>
+
+  <div class="backup">
+    <p id="backup-info"></p>
+    <div class="backup-btns">
+      <button class="btn-backup" onclick="saveBackup()">Guardar copia</button>
+      <button class="btn-restore" onclick="document.getElementById('restore-file').click()">Recuperar copia</button>
+    </div>
+    <input type="file" id="restore-file" accept=".json,application/json" style="display:none" onchange="restoreBackup(this)">
+  </div>
 </div>
 
 <script>
@@ -192,9 +208,30 @@ function fmtFull(s) {
   return `${parseInt(d)} ${['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][parseInt(m)-1]} ${y}`;
 }
 
+// Fecha de hoy en hora local (toISOString da la de Londres y falla de madrugada)
+function todayStr() { const n=new Date(); return toStr(n.getFullYear(),n.getMonth(),n.getDate()); }
+
+// Los períodos se guardan por el año de llegada, pero uno puede tocar dos años
+function allPeriods() {
+  return Object.keys(data).flatMap(y => data[y].map((p,i) => ({...p, y, i})));
+}
+function periodsIn(y) {
+  return allPeriods().filter(p => p.start<=`${y}-12-31` && p.end>=`${y}-01-01`).sort((a,b)=>a.start.localeCompare(b.start));
+}
+// Días distintos dentro del año: si dos períodos se pisan, cada día cuenta una vez
+function daySet(y) {
+  const set = new Set();
+  periodsIn(y).forEach(p => {
+    const from = p.start<`${y}-01-01` ? `${y}-01-01` : p.start;
+    const to = p.end>`${y}-12-31` ? `${y}-12-31` : p.end;
+    for (let d=new Date(from); d<=new Date(to); d.setUTCDate(d.getUTCDate()+1)) set.add(d.toISOString().slice(0,10));
+  });
+  return set;
+}
+
 function getYears() {
   const ys = new Set([new Date().getFullYear()]);
-  Object.keys(data).forEach(k => ys.add(parseInt(k)));
+  allPeriods().forEach(p => { ys.add(parseInt(p.start)); ys.add(parseInt(p.end)); });
   return Array.from(ys).sort((a,b) => b-a);
 }
 
@@ -227,13 +264,11 @@ function render() {
 
   const total = yearDays(year);
   const limit = Math.floor(total/2);
-  const today = new Date().toISOString().slice(0,10);
-  const periods = data[year] || [];
-
-  const usedDays = periods.filter(p=>p.end<today).reduce((s,p)=>s+diffDays(p.start,p.end),0);
-  const ongoingDays = periods.filter(p=>p.start<=today&&p.end>=today).reduce((s,p)=>s+diffDays(p.start,p.end),0);
-  const plannedDays = periods.filter(p=>p.start>today).reduce((s,p)=>s+diffDays(p.start,p.end),0);
-  const totalUsed = usedDays+ongoingDays;
+  const today = todayStr();
+  const periods = periodsIn(year);
+  const days = [...daySet(year)];
+  const totalUsed = days.filter(d => d<=today).length;
+  const plannedDays = days.length-totalUsed;
   const totalCommitted = totalUsed+plannedDays;
   const left = Math.max(limit-totalCommitted,0);
   const pctUsed = Math.round((totalUsed/limit)*100);
@@ -257,8 +292,11 @@ function render() {
   if (!periods.length) {
     list.innerHTML = '<div class="empty-hint">Añade tu primer período</div>';
   } else {
-    list.innerHTML = periods.map((p,i) => {
-      const days = diffDays(p.start,p.end);
+    list.innerHTML = periods.map(p => {
+      const from = p.start<`${year}-01-01` ? `${year}-01-01` : p.start;
+      const to = p.end>`${year}-12-31` ? `${year}-12-31` : p.end;
+      const days = diffDays(from,to);
+      const all = diffDays(p.start,p.end);
       const future = p.start>today;
       const past = p.end<today;
       const badge = future ? '<span class="period-badge badge-future">futuro</span>'
@@ -268,8 +306,8 @@ function render() {
         <div class="period-dates">${fmtFull(p.start)} → ${fmtFull(p.end)}</div>
         <div style="display:flex;align-items:center">
           ${badge}
-          <span class="period-days">${days}d</span>
-          <button class="period-del" onclick="delPeriod(${i})">×</button>
+          <span class="period-days">${days===all ? days+"d" : days+" de "+all+"d"}</span>
+          <button class="period-del" aria-label="Eliminar" onclick="delPeriod(${p.y},${p.i})">×</button>
         </div>
       </div>`;
     }).join('');
@@ -283,7 +321,7 @@ function renderCal() {
   const first = new Date(calYear,calMonth,1).getDay();
   const offset = first===0?6:first-1;
   const days = new Date(calYear,calMonth+1,0).getDate();
-  const today = new Date().toISOString().slice(0,10);
+  const today = todayStr();
   const lo = selStart&&selEnd ? (selStart<selEnd?selStart:selEnd) : selStart;
   const hi = selStart&&selEnd ? (selStart<selEnd?selEnd:selStart) : null;
 
@@ -354,14 +392,62 @@ function savePeriod() {
   save(); year=y; toggleCal(); render();
 }
 
-function delPeriod(i) {
+function delPeriod(y,i) {
   if (!confirm('¿Eliminar este período?')) return;
-  data[year].splice(i,1);
-  if (!data[year].length) delete data[year];
+  data[y].splice(i,1);
+  if (!data[y].length) delete data[y];
+  save(); render();
+}
+
+// ── Copia de seguridad ──
+const BKEY = KEY+'_copia';
+const isDate = s => typeof s==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s)) && new Date(s).toISOString().slice(0,10)===s;
+const nPeriods = n => n===1 ? '1 período' : n+' períodos';
+
+function renderBackup() {
+  const last = localStorage.getItem(BKEY);
+  document.getElementById('backup-info').innerHTML = 'Tus días solo están en este móvil. ' +
+    (isDate(last) ? `Última copia: <b>${fmtFull(last)}</b>.` : '<b>Todavía no tienes copia.</b>');
+}
+function backupDone() { localStorage.setItem(BKEY, todayStr()); renderBackup(); }
+
+async function saveBackup() {
+  if (!allPeriods().length) { alert('Todavía no hay períodos que guardar.'); return; }
+  const name = `espanolito-copia-${todayStr()}.json`;
+  const text = JSON.stringify({app:'espanolito', version:1, saved:todayStr(), data}, null, 2);
+  const file = new File([text], name, {type:'application/json'});
+  if (navigator.canShare && navigator.canShare({files:[file]})) {
+    try { await navigator.share({files:[file]}); backupDone(); return; }
+    catch(e) { if (e.name==='AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  backupDone();
+}
+
+async function restoreBackup(input) {
+  const file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  let list;
+  try {
+    const b = JSON.parse(await file.text());
+    if (b.app!=='espanolito') throw 0;
+    list = Object.values(b.data).flat();
+    if (!list.every(p => isDate(p.start) && isDate(p.end) && p.start<=p.end)) throw 0;
+  } catch(e) { alert('Ese archivo no es una copia de Españolito o está dañado. No se ha cambiado nada.'); return; }
+  const have = new Set(allPeriods().map(p => p.start+p.end));
+  const add = list.filter(p => !have.has(p.start+p.end) && have.add(p.start+p.end));
+  if (!add.length) { alert('Ya tienes todos los períodos de esa copia.'); return; }
+  if (!confirm(`La copia tiene ${nPeriods(list.length)}. Se añadirán ${add.length} que no tienes aquí. No se borra nada. ¿Continuar?`)) return;
+  add.forEach(({start,end}) => { const y=parseInt(start); (data[y]=data[y]||[]).push({start,end}); });
+  Object.values(data).forEach(l => l.sort((a,b)=>a.start.localeCompare(b.start)));
   save(); render();
 }
 
 render();
+renderBackup();
 </script>
 </body>
 </html>
