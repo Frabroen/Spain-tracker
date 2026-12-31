@@ -14,9 +14,10 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
       --bg: #0f1117; --bg2: #1a1d27; --bg3: #22263a;
-      --text: #f0f0f0; --text2: #9aa0b8; --text3: #5a6080;
+      --text: #f0f0f0; --text2: #9aa0b8; --text3: #8389a6;
       --border: rgba(255,255,255,0.08);
-      --red: #C60B1E; --yellow: #F1BF00;
+      --red: #C60B1E; --red-text: #F0384D; --yellow: #F1BF00; --green: #2FA866; --green-text: #4CC985;
+      color-scheme: dark;
       --radius: 14px; --radius-sm: 8px;
     }
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100dvh; padding: env(safe-area-inset-top,16px) 0 0 0; }
@@ -27,7 +28,7 @@
     .arc-wrap { display: flex; flex-direction: column; align-items: center; margin: 8px 0 4px; }
     .arc-svg { width: 260px; height: 155px; }
     .arc-center { text-align: center; margin-top: 6px; margin-bottom: 4px; }
-    .arc-pct-used { font-size: 38px; font-weight: 700; color: var(--red); line-height: 1; }
+    .arc-pct-used { font-size: 38px; font-weight: 700; color: var(--red-text); line-height: 1; }
     .arc-pct-total { font-size: 15px; font-weight: 500; color: var(--text); margin-top: 3px; }
     .arc-sub { font-size: 12px; color: var(--text3); margin-top: 3px; }
     .legend { display: flex; gap: 20px; justify-content: center; margin: 8px 0 16px; }
@@ -42,40 +43,60 @@
     .card-unit { font-size: 12px; color: var(--text2); margin-top: 4px; }
     .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .section-title { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; }
-    .btn-toggle { background: var(--bg3); border: 0.5px solid var(--border); border-radius: var(--radius-sm); color: var(--text2); font-size: 12px; padding: 6px 12px; cursor: pointer; }
+    .btn-toggle { background: var(--bg3); border: 0.5px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 16px; cursor: pointer; }
     .period-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-    .period-item { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }
-    .period-dates { font-size: 14px; color: var(--text); }
-    .period-badge { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 5px; margin-right: 8px; }
-    .badge-past { background: rgba(198,11,30,0.15); color: var(--red); }
+    .period-item { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 4px 6px 4px 14px; display: flex; justify-content: space-between; align-items: center; }
+    .period-dates { font: inherit; font-size: 15px; color: var(--text); background: none; border: none; text-align: left; cursor: pointer; min-height: 44px; flex: 1; }
+    .period-badge { white-space: nowrap; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 5px; margin-right: 8px; }
+    .badge-past { background: rgba(198,11,30,0.22); color: var(--red-text); }
     .badge-future { background: rgba(241,191,0,0.15); color: var(--yellow); }
-    .period-days { font-size: 13px; font-weight: 600; color: var(--text2); margin-right: 8px; }
-    .period-del { background: none; border: none; cursor: pointer; color: var(--text3); font-size: 20px; line-height: 1; padding: 2px 4px; }
+    .period-days { white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--text2); margin-right: 8px; }
+    .period-del { background: none; border: none; cursor: pointer; color: var(--text3); font-size: 22px; line-height: 1; width: 40px; height: 44px; }
     .empty-hint { font-size: 14px; color: var(--text3); text-align: center; padding: 20px 0; }
 
-    .cal-box { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px; margin-top: 8px; }
+    .cal-box { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px; margin: 8px 0 12px; }
     .cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .cal-nav-btn { background: var(--bg3); border: none; border-radius: var(--radius-sm); color: var(--text2); width: 34px; height: 34px; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .cal-nav-btn { background: var(--bg3); border: none; border-radius: var(--radius-sm); color: var(--text); width: 44px; height: 44px; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
     .cal-month-label { font-size: 15px; font-weight: 600; color: var(--text); }
     .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
     .cal-dow { font-size: 10px; color: var(--text3); text-align: center; padding: 4px 0; }
-    .cal-day { height: 40px; display: flex; align-items: center; justify-content: center; font-size: 13px; cursor: pointer; color: var(--text); border-radius: 0; position: relative; -webkit-tap-highlight-color: transparent; user-select: none; }
+    .cal-day { height: 44px; display: flex; align-items: center; justify-content: center; font-size: 15px; cursor: pointer; color: var(--text); border-radius: 0; position: relative; -webkit-tap-highlight-color: transparent; user-select: none; }
     .cal-day.empty { pointer-events: none; }
     .cal-day.other-month { color: var(--text3); }
-    .cal-day.today::after { content:''; position:absolute; bottom:4px; left:50%; transform:translateX(-50%); width:4px; height:4px; border-radius:50%; background:var(--yellow); }
+    .cal-day.today { font-weight: 800; text-decoration: underline; text-underline-offset: 5px; }
+    .cal-day.saved::after { content:''; position:absolute; bottom:4px; left:50%; transform:translateX(-50%); width:5px; height:5px; border-radius:50%; background:var(--red-text); }
+    .cal-day.saved.future::after { background: var(--yellow); }
+    .cal-day.start::after, .cal-day.end::after { background: #fff !important; }
     .cal-day.start { background: var(--red); border-radius: 8px 0 0 8px; color: white; font-weight: 700; }
     .cal-day.end { background: var(--red); border-radius: 0 8px 8px 0; color: white; font-weight: 700; }
     .cal-day.start.end { border-radius: 8px; }
-    .cal-day.inrange { background: rgba(198,11,30,0.18); }
-    .cal-hint { font-size: 12px; color: var(--text3); text-align: center; margin: 10px 0 8px; }
+    .cal-day.inrange { background: rgba(198,11,30,0.3); }
+    .cal-hint { font-size: 14px; line-height: 1.45; color: var(--text2); text-align: center; margin: 12px 0; }
+    .cal-hint b { color: var(--text); } .cal-hint .free { color: var(--green-text); } .cal-hint .over { color: var(--red-text); }
     .cal-selection { display: flex; gap: 8px; margin-bottom: 12px; }
     .cal-sel-box { flex: 1; background: var(--bg3); border-radius: var(--radius-sm); padding: 10px; text-align: center; }
     .cal-sel-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 3px; }
-    .cal-sel-val { font-size: 14px; font-weight: 600; color: var(--red); }
-    .cal-sel-val.empty { color: var(--text3); font-weight: 400; }
-    .btn-save { width: 100%; padding: 12px; font-size: 15px; font-weight: 600; border-radius: var(--radius-sm); border: none; background: rgba(198,11,30,0.15); color: var(--red); cursor: pointer; }
-    .btn-save:disabled { opacity: 0.3; cursor: default; }
+    .cal-sel-val { display:block; width: 100%; min-width: 0; height: 28px; font: 600 16px inherit; font-family: inherit; text-align: center; color: var(--text); background: none; border: none; outline: none; -webkit-appearance: none; appearance: none; }
+    .cal-sel-val::-webkit-date-and-time-value { text-align: center; }
+    .cal-sel-box:focus-within, .cal-sel-box.next { box-shadow: inset 0 0 0 1.5px var(--yellow); }
+    .cal-sel-val.empty { color: var(--text3); }
+    .btn-save { width: 100%; padding: 12px; font-size: 15px; font-weight: 600; border-radius: var(--radius-sm); border: none; background: var(--red); color: #fff; cursor: pointer; }
+    .btn-save:disabled { background: var(--bg3); color: var(--text3); cursor: default; }
     .btn-save:active:not(:disabled) { opacity: 0.7; }
+    .tabs { display: flex; background: var(--bg2); border-radius: 12px; padding: 4px; margin-bottom: 20px; }
+    .tabs button { flex: 1; min-height: 44px; border: none; border-radius: 9px; background: none; color: var(--text2); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .tabs button[aria-selected=true] { background: var(--bg3); color: var(--text); }
+    .months { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: 4px; margin: 20px 0 24px; }
+    .month { text-align: center; font-size: 12px; color: var(--text2); }
+    .month.now .m-name { color: var(--text); font-weight: 700; }
+    .m-pct { font-size: 11px; font-weight: 700; color: var(--text); height: 18px; letter-spacing: -0.03em; white-space: nowrap; }
+    .m-col { height: 190px; border-radius: 6px; background: var(--bg3); display: flex; flex-direction: column-reverse; overflow: hidden; margin-bottom: 6px; }
+    .m-days { font-size: 12px; margin-top: 2px; }
+    .month.zero .m-pct, .month.zero .m-days { color: var(--text3); font-weight: 400; }
+    .note { font-size: 14px; line-height: 1.45; color: var(--text2); text-align: center; }
+    [hidden] { display: none !important; }
+    .cal-sel-box { min-width: 0; }
+    @media (max-width: 350px) { .months { gap: 2px; } .m-pct { font-size: 10px; } .backup { padding: 12px; } .backup-btns button { font-size: 14px; } }
     .backup { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px; margin-top: 24px; }
     .backup p { font-size: 14px; line-height: 1.45; color: var(--text2); margin-bottom: 12px; }
     .backup p b { color: var(--text); font-weight: 600; }
@@ -92,9 +113,24 @@
     <select class="year-select" id="year-select"></select>
   </div>
 
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-resumen" aria-selected="true" onclick="showTab('resumen')">Resumen</button>
+    <button role="tab" id="tab-meses" aria-selected="false" onclick="showTab('meses')">Meses</button>
+  </div>
+
+  <div id="view-meses" role="tabpanel" hidden>
+    <div class="months" id="months"></div>
+    <div class="legend">
+      <div class="leg-item"><div class="leg-dot" style="background:var(--red)"></div>Usados</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--yellow)"></div>Pendientes</div>
+    </div>
+    <p class="note">Porcentaje de cada mes que pasas en España y, debajo, los días.</p>
+  </div>
+
+  <div id="view-resumen" role="tabpanel">
   <div class="arc-wrap">
     <svg class="arc-svg" viewBox="0 0 260 155" xmlns="http://www.w3.org/2000/svg">
-      <path id="arc-bg" fill="none" stroke="#22263a" stroke-width="16" stroke-linecap="round"/>
+      <path id="arc-bg" fill="none" stroke="#2FA866" stroke-width="16" stroke-linecap="round"/>
       <path id="arc-used" fill="none" stroke="#C60B1E" stroke-width="16" stroke-linecap="round" style="display:none"/>
       <path id="arc-planned" fill="none" stroke="#F1BF00" stroke-width="16" stroke-linecap="round" style="display:none"/>
     </svg>
@@ -107,28 +143,30 @@
 
   <div class="legend">
     <div class="leg-item"><div class="leg-dot" style="background:#C60B1E"></div>Usados</div>
-    <div class="leg-item"><div class="leg-dot" style="background:#F1BF00"></div>Planificados</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#F1BF00"></div>Pendientes</div>
+    <div class="leg-item"><div class="leg-dot" style="background:var(--green)"></div>Libres</div>
   </div>
 
   <div class="status-bar">
     <div class="status-seg" id="bar-used" style="background:#C60B1E;width:0%"></div>
     <div class="status-seg" id="bar-planned" style="background:#F1BF00;width:0%"></div>
+    <div class="status-seg" style="background:var(--green);flex:1"></div>
   </div>
 
   <div class="cards">
     <div class="card">
       <div class="card-label">Días usados</div>
-      <div class="card-val" id="val-used" style="color:#C60B1E">0</div>
+      <div class="card-val" id="val-used" style="color:var(--red-text)">0</div>
       <div class="card-unit">días pasados</div>
     </div>
     <div class="card">
-      <div class="card-label">Planificados</div>
+      <div class="card-label">Pendientes</div>
       <div class="card-val" id="val-planned" style="color:#F1BF00">0</div>
       <div class="card-unit">días futuros</div>
     </div>
     <div class="card">
-      <div class="card-label">Restantes</div>
-      <div class="card-val" id="val-left" style="color:#C60B1E">182</div>
+      <div class="card-label" id="left-label">Libres</div>
+      <div class="card-val" id="val-left">182</div>
       <div class="card-unit">de <span id="val-limit">182</span> máx.</div>
     </div>
     <div class="card">
@@ -143,31 +181,27 @@
     <button class="btn-toggle" id="toggle-btn" onclick="toggleCal()">+ Añadir</button>
   </div>
 
-  <div class="period-list" id="period-list">
-    <div class="empty-hint">Añade tu primer período</div>
-  </div>
-
   <div id="cal-container" style="display:none">
     <div class="cal-box">
+      <div class="cal-selection">
+        <label class="cal-sel-box" id="box-start"><span class="cal-sel-label">Llegada</span>
+          <input type="date" class="cal-sel-val" id="sel-start" min="2000-01-01" max="2099-12-31" onchange="typeDate('start',this.value)"></label>
+        <label class="cal-sel-box" id="box-end"><span class="cal-sel-label">Salida</span>
+          <input type="date" class="cal-sel-val" id="sel-end" min="2000-01-01" max="2099-12-31" onchange="typeDate('end',this.value)"></label>
+      </div>
       <div class="cal-nav">
-        <button class="cal-nav-btn" onclick="changeMonth(-1)">‹</button>
+        <button class="cal-nav-btn" aria-label="Mes anterior" onclick="changeMonth(-1)">‹</button>
         <div class="cal-month-label" id="cal-month-label"></div>
-        <button class="cal-nav-btn" onclick="changeMonth(1)">›</button>
+        <button class="cal-nav-btn" aria-label="Mes siguiente" onclick="changeMonth(1)">›</button>
       </div>
       <div class="cal-grid" id="cal-grid"></div>
-      <div class="cal-hint" id="cal-hint">Selecciona la fecha de llegada</div>
-      <div class="cal-selection">
-        <div class="cal-sel-box">
-          <div class="cal-sel-label">Llegada</div>
-          <div class="cal-sel-val empty" id="sel-start">—</div>
-        </div>
-        <div class="cal-sel-box">
-          <div class="cal-sel-label">Salida</div>
-          <div class="cal-sel-val empty" id="sel-end">—</div>
-        </div>
-      </div>
+      <div class="cal-hint" id="cal-hint"></div>
       <button class="btn-save" id="btn-save" disabled onclick="savePeriod()">Guardar período</button>
     </div>
+  </div>
+
+  <div class="period-list" id="period-list">
+    <div class="empty-hint">Añade tu primer período</div>
   </div>
 
   <div class="backup">
@@ -177,6 +211,7 @@
       <button class="btn-restore" onclick="document.getElementById('restore-file').click()">Recuperar copia</button>
     </div>
     <input type="file" id="restore-file" accept=".json,application/json" style="display:none" onchange="restoreBackup(this)">
+  </div>
   </div>
 </div>
 
@@ -189,7 +224,9 @@ const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto
 const DOWS = ['L','M','X','J','V','S','D'];
 let calYear = new Date().getFullYear();
 let calMonth = new Date().getMonth();
-let selStart = null, selEnd = null;
+let selStart = null, selEnd = null, editing = null;
+const $ = id => document.getElementById(id);
+const nDays = n => n===1 ? '1 día' : n+' días';
 
 function save() { localStorage.setItem(KEY, JSON.stringify(data)); }
 function isLeap(y) { return (y%4===0&&y%100!==0)||y%400===0; }
@@ -197,11 +234,6 @@ function yearDays(y) { return isLeap(y)?366:365; }
 function diffDays(a,b) { return Math.round((new Date(b)-new Date(a))/86400000)+1; }
 function pad(n) { return String(n).padStart(2,'0'); }
 function toStr(y,m,d) { return `${y}-${pad(m+1)}-${pad(d)}`; }
-function fmtShort(s) {
-  if (!s) return '—';
-  const [y,m,d] = s.split('-');
-  return `${parseInt(d)} ${['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][parseInt(m)-1]}`;
-}
 function fmtFull(s) {
   if (!s) return '';
   const [y,m,d] = s.split('-');
@@ -215,13 +247,14 @@ function todayStr() { const n=new Date(); return toStr(n.getFullYear(),n.getMont
 function allPeriods() {
   return Object.keys(data).flatMap(y => data[y].map((p,i) => ({...p, y, i})));
 }
-function periodsIn(y) {
-  return allPeriods().filter(p => p.start<=`${y}-12-31` && p.end>=`${y}-01-01`).sort((a,b)=>a.start.localeCompare(b.start));
+// extra: período que se está eligiendo (sustituye al que se edita)
+function periodsIn(y, extra) {
+  return allPeriods().filter(p => !(extra && editing && p.y==editing.y && p.i===editing.i)).concat(extra||[]).filter(p => p.start<=`${y}-12-31` && p.end>=`${y}-01-01`).sort((a,b)=>a.start.localeCompare(b.start));
 }
 // Días distintos dentro del año: si dos períodos se pisan, cada día cuenta una vez
-function daySet(y) {
+function daySet(y, extra) {
   const set = new Set();
-  periodsIn(y).forEach(p => {
+  periodsIn(y, extra).forEach(p => {
     const from = p.start<`${y}-01-01` ? `${y}-01-01` : p.start;
     const to = p.end>`${y}-12-31` ? `${y}-12-31` : p.end;
     for (let d=new Date(from); d<=new Date(to); d.setUTCDate(d.getUTCDate()+1)) set.add(d.toISOString().slice(0,10));
@@ -277,12 +310,17 @@ function render() {
 
   document.getElementById('val-used').textContent = totalUsed;
   document.getElementById('val-planned').textContent = plannedDays;
-  document.getElementById('val-left').textContent = left;
+  const over = totalCommitted-limit;
+  $('val-left').textContent = over>0 ? over : left;
+  $('val-left').style.color = over>0 ? 'var(--red-text)' : 'var(--green-text)';
+  $('left-label').textContent = over>0 ? 'Te pasas' : 'Libres';
+  $('arc-bg').style.stroke = left ? '' : 'var(--bg3)';
+  renderMonths(days, today);
   document.getElementById('val-limit').textContent = limit;
   document.getElementById('val-total').textContent = totalCommitted;
   document.getElementById('arc-pct-used').textContent = pctUsed+'%';
   const totEl = document.getElementById('arc-pct-total');
-  if (plannedDays>0) { totEl.innerHTML=`<span style="color:#F1BF00">+ ${pctPlanned}% planificado</span> <span style="color:#00E5CC">=</span> <span style="color:#f0f0f0">${pctTotal}%</span>`; totEl.style.display=''; }
+  if (plannedDays>0) { totEl.innerHTML=`<span style="color:#F1BF00">+ ${pctPlanned}% pendiente</span> <span style="color:#00E5CC">=</span> <span style="color:#f0f0f0">${pctTotal}%</span>`; totEl.style.display=''; }
   else totEl.style.display='none';
   document.getElementById('bar-used').style.width = Math.min(pctUsed,100)+'%';
   document.getElementById('bar-planned').style.width = Math.min(pctPlanned,Math.max(100-pctUsed,0))+'%';
@@ -297,13 +335,15 @@ function render() {
       const to = p.end>`${year}-12-31` ? `${year}-12-31` : p.end;
       const days = diffDays(from,to);
       const all = diffDays(p.start,p.end);
+      const inYear = p.start===from && p.end===to;
+      const f = d => inYear ? fmtFull(d).slice(0,-5) : fmtFull(d);
       const future = p.start>today;
       const past = p.end<today;
-      const badge = future ? '<span class="period-badge badge-future">futuro</span>'
-        : past ? '<span class="period-badge badge-past">pasado</span>'
+      const badge = future ? '<span class="period-badge badge-future">pendiente</span>'
+        : past ? '<span class="period-badge badge-past">usado</span>'
         : '<span class="period-badge badge-past">en curso</span>';
       return `<div class="period-item">
-        <div class="period-dates">${fmtFull(p.start)} → ${fmtFull(p.end)}</div>
+        <button class="period-dates" aria-label="Editar período" onclick="editPeriod(${p.y},${p.i})">${f(p.start)} → ${f(p.end)}</button>
         <div style="display:flex;align-items:center">
           ${badge}
           <span class="period-days">${days===all ? days+"d" : days+" de "+all+"d"}</span>
@@ -314,6 +354,26 @@ function render() {
   }
 }
 
+function renderMonths(days, today) {
+  $('months').innerHTML = MONTHS.map((name,m) => {
+    const size = new Date(year,m+1,0).getDate();
+    const ds = days.filter(d => parseInt(d.slice(5,7))===m+1);
+    const used = ds.filter(d => d<=today).length;
+    const pct = Math.round(ds.length/size*100);
+    const bar = (n,c) => n ? `<div style="height:${n/size*100}%;background:var(--${c})"></div>` : '';
+    return `<div class="month${ds.length?'':' zero'}${today.slice(0,7)===`${year}-${pad(m+1)}`?' now':''}" role="img" aria-label="${name}: ${nDays(ds.length)}, ${pct}%">
+      <div class="m-pct">${pct}%</div><div class="m-col">${bar(used,'red')}${bar(ds.length-used,'yellow')}</div>
+      <div class="m-name">${name.slice(0,3)}</div><div class="m-days">${ds.length}</div></div>`;
+  }).join('');
+}
+
+function showTab(name) {
+  ['resumen','meses'].forEach(n => {
+    $('view-'+n).hidden = n!==name;
+    $('tab-'+n).setAttribute('aria-selected', n===name);
+  });
+}
+
 function renderCal() {
   document.getElementById('cal-month-label').textContent = MONTHS[calMonth]+' '+calYear;
   const grid = document.getElementById('cal-grid');
@@ -322,6 +382,7 @@ function renderCal() {
   const offset = first===0?6:first-1;
   const days = new Date(calYear,calMonth+1,0).getDate();
   const today = todayStr();
+  const saved = daySet(calYear, []);
   const lo = selStart&&selEnd ? (selStart<selEnd?selStart:selEnd) : selStart;
   const hi = selStart&&selEnd ? (selStart<selEnd?selEnd:selStart) : null;
 
@@ -330,10 +391,11 @@ function renderCal() {
     const ds = toStr(calYear,calMonth,d);
     let cls = 'cal-day';
     if (ds===today) cls+=' today';
+    if (saved.has(ds)) cls+=ds>today ? ' saved future' : ' saved';
     if (lo&&hi) {
       if (ds===lo) cls+=' start';
-      else if (ds===hi) cls+=' end';
-      else if (ds>lo&&ds<hi) cls+=' inrange';
+      if (ds===hi) cls+=' end';
+      if (ds>lo&&ds<hi) cls+=' inrange';
     } else if (selStart&&ds===selStart) cls+=' start end';
     const day = d;
     grid.innerHTML+=`<div class="${cls}" data-d="${ds}">${day}</div>`;
@@ -342,22 +404,52 @@ function renderCal() {
   grid.querySelectorAll('.cal-day[data-d]').forEach(el => {
     el.addEventListener('click', () => {
       const ds = el.getAttribute('data-d');
-      if (!selStart || (selStart&&selEnd)) {
+      if (!selStart&&selEnd&&ds<=selEnd) {
+        selStart=ds;
+      } else if (!selStart || (selStart&&selEnd)) {
         selStart=ds; selEnd=null;
-        document.getElementById('cal-hint').textContent='Ahora selecciona la fecha de salida';
       } else {
         selEnd=ds;
         if (selEnd<selStart) { const tmp=selStart; selStart=selEnd; selEnd=tmp; }
-        document.getElementById('cal-hint').textContent='Período seleccionado ✓';
       }
-      document.getElementById('sel-start').textContent=fmtShort(selStart);
-      document.getElementById('sel-start').className='cal-sel-val'+(selStart?'':' empty');
-      document.getElementById('sel-end').textContent=fmtShort(selEnd)||'—';
-      document.getElementById('sel-end').className='cal-sel-val'+(selEnd?'':' empty');
-      document.getElementById('btn-save').disabled=!(selStart&&selEnd);
       renderCal();
     });
   });
+  renderSelection();
+}
+
+function renderSelection() {
+  [['start',selStart],['end',selEnd]].forEach(([k,v]) => {
+    $('sel-'+k).value = v||'';
+    $('sel-'+k).classList.toggle('empty', !v);
+  });
+  $('box-start').classList.toggle('next', !selStart);
+  $('box-end').classList.toggle('next', !!selStart&&!selEnd);
+  $('btn-save').disabled = !(selStart&&selEnd);
+  $('btn-save').textContent = editing ? 'Guardar cambios' : 'Guardar período';
+  $('cal-hint').innerHTML = !selStart ? 'Toca el día de llegada en el calendario o escribe la fecha arriba.'
+    : !selEnd ? 'Ahora el día de salida.' : previewText();
+}
+
+// Qué pasaría al guardar: días que suma y días libres que quedan, año por año
+function previewText() {
+  const extra = [{start:selStart, end:selEnd}];
+  const lines = [`<b>${nDays(diffDays(selStart,selEnd))}</b> en España`];
+  for (let y=parseInt(selStart); y<=parseInt(selEnd); y++) {
+    const free = Math.floor(yearDays(y)/2)-daySet(y,extra).size;
+    lines.push(free<0 ? `<span class="over">En ${y} te pasarías ${nDays(-free)}</span>` : `<span class="free">En ${y} te quedarían ${nDays(free)} libres</span>`);
+  }
+  const clash = allPeriods().some(p => !(editing && p.y==editing.y && p.i===editing.i) && p.start<=selEnd && p.end>=selStart);
+  if (clash) lines.push('Se pisa con otro período; los días repetidos cuentan una vez.');
+  return lines.join('<br>');
+}
+
+function typeDate(which, v) {
+  if (!isDate(v) || v<'2000' || v>'2100') { renderSelection(); return; }
+  if (which==='start') { selStart=v; if (selEnd&&selEnd<v) selEnd=null; }
+  else { selEnd=v; if (selStart&&selStart>v) selStart=null; }
+  calYear=parseInt(v); calMonth=parseInt(v.slice(5,7))-1;
+  renderCal();
 }
 
 function changeMonth(dir) {
@@ -367,35 +459,41 @@ function changeMonth(dir) {
   renderCal();
 }
 
-function toggleCal() {
-  const c = document.getElementById('cal-container');
-  const open = c.style.display==='none';
-  c.style.display=open?'':'none';
-  document.getElementById('toggle-btn').textContent=open?'× Cerrar':'+ Añadir';
-  if (open) {
-    selStart=null; selEnd=null;
-    calYear=new Date().getFullYear(); calMonth=new Date().getMonth();
-    document.getElementById('cal-hint').textContent='Selecciona la fecha de llegada';
-    document.getElementById('sel-start').textContent='—'; document.getElementById('sel-start').className='cal-sel-val empty';
-    document.getElementById('sel-end').textContent='—'; document.getElementById('sel-end').className='cal-sel-val empty';
-    document.getElementById('btn-save').disabled=true;
-    renderCal();
-  }
+function toggleCal(p) {
+  const open = $('cal-container').style.display==='none' || !!p;
+  $('cal-container').style.display = open?'':'none';
+  $('toggle-btn').textContent = open?'Cancelar':'+ Añadir';
+  editing = p ? {y:p.y, i:p.i} : null;
+  if (!open) return;
+  selStart = p ? p.start : null; selEnd = p ? p.end : null;
+  const now = new Date();
+  calYear = p ? parseInt(p.start) : year;
+  calMonth = p ? parseInt(p.start.slice(5,7))-1 : year===now.getFullYear() ? now.getMonth() : 0;
+  renderCal();
+  $('toggle-btn').scrollIntoView({behavior:'smooth', block:'start'});
 }
+
+function editPeriod(y,i) { toggleCal({...data[y][i], y, i}); }
 
 function savePeriod() {
   if (!selStart||!selEnd) return;
-  const y = parseInt(selStart.slice(0,4));
+  if (editing) {
+    data[editing.y].splice(editing.i,1);
+    if (!data[editing.y].length) delete data[editing.y];
+  }
+  const y = parseInt(selStart);
   if (!data[y]) data[y]=[];
   data[y].push({start:selStart,end:selEnd});
   data[y].sort((a,b)=>a.start.localeCompare(b.start));
-  save(); year=y; toggleCal(); render();
+  if (year<y || year>parseInt(selEnd)) year=y;
+  save(); toggleCal(); render();
 }
 
 function delPeriod(y,i) {
   if (!confirm('¿Eliminar este período?')) return;
   data[y].splice(i,1);
   if (!data[y].length) delete data[y];
+  if ($('cal-container').style.display!=='none') toggleCal();
   save(); render();
 }
 
