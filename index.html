@@ -381,15 +381,19 @@ function legsIn(y) {
 const nFlights = legs => legs.reduce((n,l) => n+l.stops+1, 0);
 
 function renderFlights(legs, today) {
+  const trips = allPeriods().filter(p => parseInt(p.start)===year); // cada viaje cuenta en el año de la ida
+  const tripsDone = trips.filter(p => p.start<=today).length;
   const used = nFlights(legs.filter(l => l.date<=today)), all = nFlights(legs);
-  const trips = allPeriods().filter(p => parseInt(p.start)===year);
   const withStop = legs.filter(l => l.stops).length;
-  const card = (label,val,unit,color) => `<div class="card"><div class="card-label">${label}</div><div class="card-val"${color?` style="color:var(--${color})"`:''}>${val}</div><div class="card-unit">${unit}</div></div>`;
-  $('fly-title').innerHTML = PLANE+(all===1 ? '1 vuelo' : all+' vuelos')+' en '+year;
-  $('fly-cards').innerHTML = card('Hechos',used,used===1?'vuelo':'vuelos','red-text')+card('Pendientes',all-used,all-used===1?'vuelo':'vuelos','yellow')
-    +card('Directos',legs.length-withStop,legs.length-withStop===1?'trayecto':'trayectos')+card('Con escala',withStop,withStop===1?'trayecto':'trayectos');
+  const card = (label,val,unit) => `<div class="card"><div class="card-label">${label}</div><div class="card-val">${val}</div><div class="card-unit">${unit}</div></div>`;
+  const split = (done,left) => `<span style="color:var(--red-text)">${done} hecho${done===1?'':'s'}</span> · <span style="color:var(--yellow)">${left} pendiente${left===1?'':'s'}</span>`;
+  const legWord = n => n===1 ? 'trayecto' : 'trayectos';
+  $('fly-title').innerHTML = PLANE+'Viajes y vuelos en '+year;
+  $('fly-cards').innerHTML = card('Viajes ida y vuelta', trips.length, split(tripsDone, trips.length-tripsDone))
+    + card('Vuelos', all, split(used, all-used))
+    + card('Directos', legs.length-withStop, legWord(legs.length-withStop)) + card('Con escala', withStop, legWord(withStop));
   const unset = allPeriods().filter(p => (parseInt(p.start)===year && p.out===undefined) || (parseInt(p.end)===year && p.back===undefined)).length;
-  $('fly-note').textContent = `${trips.length===1 ? '1 viaje empieza' : trips.length+' viajes empiezan'} en ${year}. Un trayecto directo es 1 vuelo; con una escala, 2.`
+  $('fly-note').textContent = 'Un trayecto directo es 1 vuelo; con una escala, 2.'
     + (unset ? ` ${unset===1 ? 'Hay 1 viaje' : `Hay ${unset} viajes`} sin indicar escalas y ${unset===1?'cuenta':'cuentan'} como directo${unset===1?'':'s'}: tócalo${unset===1?'':'s'} en Resumen para cambiarlo${unset===1?'':'s'}.` : '');
 }
 
