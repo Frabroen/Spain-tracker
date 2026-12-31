@@ -26,8 +26,8 @@
     .header h1 { font-size: 20px; font-weight: 600; }
     .year-select { background: var(--bg3); border: 0.5px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-size: 14px; padding: 6px 10px; outline: none; }
     .arc-wrap { display: flex; flex-direction: column; align-items: center; margin: 8px 0 4px; }
-    .arc-svg { width: 260px; height: 155px; }
-    .arc-center { text-align: center; margin-top: 6px; margin-bottom: 4px; }
+    .arc-svg { width: 260px; height: 114px; }
+    .arc-center { text-align: center; margin-top: -48px; margin-bottom: 4px; }
     .arc-pct-used { font-size: 38px; font-weight: 700; color: var(--red-text); line-height: 1; }
     .arc-pct-total { font-size: 15px; font-weight: 500; color: var(--text); margin-top: 3px; }
     .arc-sub { font-size: 12px; color: var(--text3); margin-top: 3px; }
@@ -44,14 +44,14 @@
     .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .section-title { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; }
     .btn-toggle { background: var(--bg3); border: 0.5px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 16px; cursor: pointer; }
-    .period-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-    .period-item { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 4px 6px 4px 14px; display: flex; justify-content: space-between; align-items: center; }
-    .period-dates { font: inherit; font-size: 15px; color: var(--text); background: none; border: none; text-align: left; cursor: pointer; min-height: 44px; flex: 1; }
+    .period-list { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+    .period-item { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 0 4px 0 12px; display: flex; justify-content: space-between; align-items: center; }
+    .period-dates { font: inherit; font-size: 15px; color: var(--text); background: none; border: none; text-align: left; cursor: pointer; min-height: 36px; flex: 1; }
     .period-badge { white-space: nowrap; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 5px; margin-right: 8px; }
     .badge-past { background: rgba(198,11,30,0.22); color: var(--red-text); }
     .badge-future { background: rgba(241,191,0,0.15); color: var(--yellow); }
     .period-days { white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--text2); margin-right: 8px; }
-    .period-del { background: none; border: none; cursor: pointer; color: var(--text3); font-size: 22px; line-height: 1; width: 40px; height: 44px; }
+    .period-del { background: none; border: none; cursor: pointer; color: var(--text3); font-size: 22px; line-height: 1; width: 40px; height: 36px; }
     .empty-hint { font-size: 14px; color: var(--text3); text-align: center; padding: 20px 0; }
 
     .cal-box { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px; margin: 8px 0 12px; }
@@ -129,7 +129,7 @@
 
   <div id="view-resumen" role="tabpanel">
   <div class="arc-wrap">
-    <svg class="arc-svg" viewBox="0 0 260 155" xmlns="http://www.w3.org/2000/svg">
+    <svg class="arc-svg" viewBox="0 0 260 114" xmlns="http://www.w3.org/2000/svg">
       <path id="arc-bg" fill="none" stroke="#2FA866" stroke-width="16" stroke-linecap="round"/>
       <path id="arc-used" fill="none" stroke="#C60B1E" stroke-width="16" stroke-linecap="round" style="display:none"/>
       <path id="arc-planned" fill="none" stroke="#F1BF00" stroke-width="16" stroke-linecap="round" style="display:none"/>
@@ -335,8 +335,7 @@ function render() {
       const to = p.end>`${year}-12-31` ? `${year}-12-31` : p.end;
       const days = diffDays(from,to);
       const all = diffDays(p.start,p.end);
-      const inYear = p.start===from && p.end===to;
-      const f = d => inYear ? fmtFull(d).slice(0,-5) : fmtFull(d);
+      const f = d => parseInt(d)===year ? fmtFull(d).slice(0,-5) : fmtFull(d);
       const future = p.start>today;
       const past = p.end<today;
       const badge = future ? '<span class="period-badge badge-future">pendiente</span>'
