@@ -98,17 +98,29 @@
     .fly-title { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; margin: 28px 0 12px; }
     .fly-title svg { width: 18px; height: 18px; }
     #view-meses .cards { margin-bottom: 12px; }
-    #view-meses .card:nth-child(3) { grid-column: 1 / -1; }
+    #fly-cards .card:nth-child(3) { grid-column: 1 / -1; }
+    .cost .card-val { font-size: 22px; }
+    .fly-title.sub { margin-top: 24px; }
     .stops { margin-top: 10px; font-size: 14px; color: var(--text2); }
     .stops > span { display: block; margin-bottom: 5px; }
     .seg { display: flex; background: var(--bg3); border-radius: 10px; padding: 3px; }
     .seg button { flex: 1; min-height: 38px; border: none; border-radius: 8px; background: none; color: var(--text2); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
     .seg button[aria-pressed=true] { background: var(--text); color: var(--bg); }
+    .price-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .price-head { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 6px; }
+    .price-head .seg { width: 104px; }
+    .btn-cost { display: block; width: 100%; margin-top: 16px; }
+    .cost .card-val { white-space: nowrap; }
+    .price-row label { display: flex; align-items: center; gap: 6px; background: var(--bg3); border-radius: 10px; padding: 0 10px; font-size: 13px; min-width: 0; }
+    .price-row label:focus-within { box-shadow: inset 0 0 0 1.5px var(--yellow); }
+    .price-row label.bad { box-shadow: inset 0 0 0 1.5px var(--red-text); }
+    .price-row input { flex: 1; width: 100%; min-width: 0; height: 44px; border: none; outline: none; background: none; color: var(--text); font: inherit; font-size: 16px; font-weight: 600; text-align: right; }
+    .price-hint { font-size: 13px; line-height: 1.4; color: var(--text2); margin-top: 6px; }
     .btn-save { margin-top: 14px; }
     .note { font-size: 14px; line-height: 1.45; color: var(--text2); text-align: center; }
     [hidden] { display: none !important; }
     .cal-sel-box { min-width: 0; }
-    @media (max-width: 350px) { .months { gap: 2px; } .m-pct { font-size: 10px; } .seg button { font-size: 13px; padding: 0 2px; } .backup { padding: 12px; } .backup-btns button { font-size: 14px; } }
+    @media (max-width: 350px) { .cost .card-val { font-size: 19px; } .months { gap: 2px; } .m-pct { font-size: 10px; } .seg button { font-size: 13px; padding: 0 2px; } .backup { padding: 12px; } .backup-btns button { font-size: 14px; } }
     .backup { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px; margin-top: 24px; }
     .backup p { font-size: 14px; line-height: 1.45; color: var(--text2); margin-bottom: 12px; }
     .backup p b { color: var(--text); font-weight: 600; }
@@ -140,6 +152,8 @@
     <h2 class="fly-title" id="fly-title"></h2>
     <div class="cards" id="fly-cards"></div>
     <p class="note" id="fly-note"></p>
+    <button class="btn-toggle btn-cost" id="btn-cost" aria-expanded="false" aria-controls="cost" onclick="toggleCost()">Ver gasto en billetes</button>
+    <div id="cost" hidden></div>
   </div>
 
   <div id="view-resumen" role="tabpanel">
@@ -213,6 +227,13 @@
       <div class="cal-hint" id="cal-hint"></div>
       <div class="stops"><span>Ida</span><div class="seg" id="seg-out"></div></div>
       <div class="stops"><span>Vuelta</span><div class="seg" id="seg-back"></div></div>
+      <div class="stops"><div class="price-head">Precio de los billetes (opcional)<div class="seg" id="seg-cur"></div></div>
+        <div class="price-row">
+          <label id="lab-out">Ida<input id="price-out" type="text" inputmode="decimal" autocomplete="off" oninput="checkPrices()"></label>
+          <label id="lab-back">Vuelta<input id="price-back" type="text" inputmode="decimal" autocomplete="off" oninput="checkPrices()"></label>
+        </div>
+        <p class="price-hint" id="price-hint"></p>
+      </div>
       <button class="btn-save" id="btn-save" disabled onclick="savePeriod()">Guardar período</button>
     </div>
   </div>
@@ -242,6 +263,7 @@ const DOWS = ['L','M','X','J','V','S','D'];
 let calYear = new Date().getFullYear();
 let calMonth = new Date().getMonth();
 let selStart = null, selEnd = null, editing = null;
+let selCur = 'EUR';
 let selOut = 0, selBack = 0; // cómo son la ida y la vuelta: 0, 1 o 2 escalas, o 'tren'
 const $ = id => document.getElementById(id);
 const nDays = n => n===1 ? '1 día' : n+' días';
@@ -401,6 +423,69 @@ function renderFlights(legs, today) {
     + (unset ? ` ${unset===1 ? 'Hay 1 viaje' : `Hay ${unset} viajes`} sin indicar cómo fue y ${unset===1?'cuenta':'cuentan'} como vuelo directo: tócalo${unset===1?'':'s'} en Resumen para cambiarlo${unset===1?'':'s'}.` : '');
 }
 
+// ── Precios ── pOut y pBack son lo que costó la ida y la vuelta; cur, la moneda
+const CURS = {EUR:'€', DKK:'kr'};
+const isPrice = n => typeof n==='number' && n>=0 && n<100000;
+// Acepta 89,50 · 89.50 · 1.250 · 1.250,75. Devuelve undefined si está vacío y NaN si no se entiende
+function parsePrice(txt) {
+  let v = txt.replace(/[\s€]|kr\.?/gi,'');
+  if (!v) return undefined;
+  if (v.includes(',')) v = v.replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g,'');
+  const n = /^\d+(\.\d{0,2})?$/.test(v) ? Number(v) : NaN;
+  return isPrice(n) ? n : NaN;
+}
+function money(n, cur) {
+  const r = Math.round(n*100)/100;
+  return r.toLocaleString('es-ES', {minimumFractionDigits: r%1 ? 2 : 0, maximumFractionDigits:2, useGrouping:'always'})+' '+CURS[cur];
+}
+const tripCost = p => (p.pOut||0)+(p.pBack||0);
+
+function checkPrices() {
+  const bad = ['out','back'].filter(k => {
+    const no = Number.isNaN(parsePrice($('price-'+k).value));
+    $('lab-'+k).classList.toggle('bad', no);
+    return no;
+  });
+  $('price-hint').textContent = bad.length ? 'Escribe solo el número, por ejemplo 89,50.' : 'Si compraste ida y vuelta juntas, pon el total en la ida.';
+  return !bad.length;
+}
+function setCur(c) {
+  selCur = c;
+  $('seg-cur').innerHTML = Object.keys(CURS).map(k => `<button type="button" aria-pressed="${k===c}" aria-label="${k==='EUR'?'Euros':'Coronas danesas'}" onclick="setCur('${k}')">${CURS[k]}</button>`).join('');
+}
+
+// El gasto está oculto hasta que se pide, y se vuelve a ocultar al salir de Meses
+function toggleCost(open = $('cost').hidden) {
+  $('cost').hidden = !open;
+  $('btn-cost').textContent = open ? 'Ocultar gasto en billetes' : 'Ver gasto en billetes';
+  $('btn-cost').setAttribute('aria-expanded', open);
+}
+
+function renderCosts() {
+  const trips = allPeriods().filter(p => parseInt(p.start)===year);
+  const priced = trips.filter(p => isPrice(p.pOut)||isPrice(p.pBack));
+  const card = (label,val,unit) => `<div class="card"><div class="card-label">${label}</div><div class="card-val">${val}</div><div class="card-unit">${unit}</div></div>`;
+  const when = p => fmtFull(p.start).slice(0,-5)+' → '+fmtFull(p.end).slice(0,-5);
+  const nTrips = n => n===1 ? '1 viaje' : n+' viajes';
+  const curs = Object.keys(CURS).filter(c => priced.some(p => (p.cur||'EUR')===c));
+  let html = `<h2 class="fly-title sub">Gasto en billetes en ${year}</h2>`;
+  if (!priced.length) html += `<p class="note">Aún no hay precios. Toca un período en Resumen para añadirlos.</p>`;
+  curs.forEach(c => {
+    const list = priced.filter(p => (p.cur||'EUR')===c).sort((a,b) => tripCost(a)-tripCost(b));
+    const total = list.reduce((n,p) => n+tripCost(p), 0);
+    const train = list.reduce((n,p) => n+(p.out==='tren' ? p.pOut||0 : 0)+(p.back==='tren' ? p.pBack||0 : 0), 0);
+    const low = list[0], high = list[list.length-1];
+    html += '<div class="cards cost">'+card('Total', money(total,c), nTrips(list.length))+card('Media por viaje', money(total/list.length,c), 'ida y vuelta')
+      + (list.length>1 ? card('Más barato', money(tripCost(low),c), when(low))+card('Más caro', money(tripCost(high),c), when(high)) : '')
+      + (train ? card('En avión', money(total-train,c), 'del total')+card('En tren', money(train,c), 'del total') : '')+'</div>';
+  });
+  const left = trips.length-priced.length;
+  if (priced.length && left) html += `<p class="note">${left===1 ? 'Falta el precio de 1 viaje' : `Faltan los precios de ${left} viajes`}, que no entra${left===1?'':'n'} en estas cuentas.</p>`;
+  if (curs.length>1) html += '<p class="note">Euros y coronas van por separado, sin convertir.</p>';
+  $('cost').innerHTML = html;
+}
+
 function renderStops() {
   [['out',selOut],['back',selBack]].forEach(([k,v]) => {
     $('seg-'+k).innerHTML = WAYS.map(([w,txt],n) => `<button type="button" aria-pressed="${w===v}" onclick="setStops('${k}',WAYS[${n}][0])">${txt}</button>`).join('');
@@ -411,6 +496,7 @@ function setStops(k,n) { if (k==='out') selOut=n; else selBack=n; renderStops();
 function renderMonths(days, today) {
   const legs = legsIn(year);
   renderFlights(legs, today);
+  renderCosts();
   $('months').innerHTML = MONTHS.map((name,m) => {
     const size = new Date(year,m+1,0).getDate();
     const ds = days.filter(d => parseInt(d.slice(5,7))===m+1);
@@ -425,6 +511,7 @@ function renderMonths(days, today) {
 }
 
 function showTab(name) {
+  toggleCost(false);
   ['resumen','meses'].forEach(n => {
     $('view-'+n).hidden = n!==name;
     $('tab-'+n).setAttribute('aria-selected', n===name);
@@ -525,6 +612,10 @@ function toggleCal(p) {
   selStart = p ? p.start : null; selEnd = p ? p.end : null;
   selOut = p ? way(p.out) : 0; selBack = p ? way(p.back) : 0;
   renderStops();
+  const show = n => isPrice(n) ? String(n).replace('.',',') : '';
+  $('price-out').value = p ? show(p.pOut) : ''; $('price-back').value = p ? show(p.pBack) : '';
+  setCur(p&&CURS[p.cur] ? p.cur : selCur);
+  checkPrices();
   const now = new Date();
   calYear = p ? parseInt(p.start) : year;
   calMonth = p ? parseInt(p.start.slice(5,7))-1 : year===now.getFullYear() ? now.getMonth() : 0;
@@ -536,13 +627,19 @@ function editPeriod(y,i) { toggleCal({...data[y][i], y, i}); }
 
 function savePeriod() {
   if (!selStart||!selEnd) return;
+  if (!checkPrices()) { $('lab-out').scrollIntoView({block:'center'}); return; }
+  const p = {start:selStart, end:selEnd, out:selOut, back:selBack};
+  const pOut = parsePrice($('price-out').value), pBack = parsePrice($('price-back').value);
+  if (pOut!==undefined) p.pOut = pOut;
+  if (pBack!==undefined) p.pBack = pBack;
+  if (pOut!==undefined || pBack!==undefined) p.cur = selCur;
   if (editing) {
     data[editing.y].splice(editing.i,1);
     if (!data[editing.y].length) delete data[editing.y];
   }
   const y = parseInt(selStart);
   if (!data[y]) data[y]=[];
-  data[y].push({start:selStart, end:selEnd, out:selOut, back:selBack});
+  data[y].push(p);
   data[y].sort((a,b)=>a.start.localeCompare(b.start));
   if (year<y || year>parseInt(selEnd)) year=y;
   save(); toggleCal(); render();
@@ -601,6 +698,8 @@ async function restoreBackup(input) {
   add.forEach(p => {
     const c = {start:p.start, end:p.end}, y = parseInt(p.start);
     ['out','back'].forEach(k => { if (isWay(p[k])) c[k]=p[k]; });
+    ['pOut','pBack'].forEach(k => { if (isPrice(p[k])) c[k]=p[k]; });
+    if (Object.keys(CURS).includes(p.cur)) c.cur=p.cur;
     (data[y]=data[y]||[]).push(c);
   });
   Object.values(data).forEach(l => l.sort((a,b)=>a.start.localeCompare(b.start)));
