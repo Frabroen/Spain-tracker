@@ -98,7 +98,9 @@
     .fly-title { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; margin: 28px 0 12px; }
     .fly-title svg { width: 18px; height: 18px; }
     #view-meses .cards { margin-bottom: 12px; }
-    .stops { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; color: var(--text2); }
+    #view-meses .card:nth-child(3) { grid-column: 1 / -1; }
+    .stops { margin-top: 10px; font-size: 14px; color: var(--text2); }
+    .stops > span { display: block; margin-bottom: 5px; }
     .seg { display: flex; background: var(--bg3); border-radius: 10px; padding: 3px; }
     .seg button { flex: 1; min-height: 38px; border: none; border-radius: 8px; background: none; color: var(--text2); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
     .seg button[aria-pressed=true] { background: var(--text); color: var(--bg); }
@@ -106,7 +108,7 @@
     .note { font-size: 14px; line-height: 1.45; color: var(--text2); text-align: center; }
     [hidden] { display: none !important; }
     .cal-sel-box { min-width: 0; }
-    @media (max-width: 350px) { .months { gap: 2px; } .m-pct { font-size: 10px; } .backup { padding: 12px; } .backup-btns button { font-size: 14px; } }
+    @media (max-width: 350px) { .months { gap: 2px; } .m-pct { font-size: 10px; } .seg button { font-size: 13px; padding: 0 2px; } .backup { padding: 12px; } .backup-btns button { font-size: 14px; } }
     .backup { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px; margin-top: 24px; }
     .backup p { font-size: 14px; line-height: 1.45; color: var(--text2); margin-bottom: 12px; }
     .backup p b { color: var(--text); font-weight: 600; }
@@ -240,7 +242,7 @@ const DOWS = ['L','M','X','J','V','S','D'];
 let calYear = new Date().getFullYear();
 let calMonth = new Date().getMonth();
 let selStart = null, selEnd = null, editing = null;
-let selOut = 0, selBack = 0; // escalas de la ida y de la vuelta
+let selOut = 0, selBack = 0; // cómo son la ida y la vuelta: 0, 1 o 2 escalas, o 'tren'
 const $ = id => document.getElementById(id);
 const nDays = n => n===1 ? '1 día' : n+' días';
 
@@ -372,34 +374,36 @@ function render() {
 const PLANE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>';
 
 // Cada período es un viaje: la ida vuela el día de llegada y la vuelta el de salida.
-// Un trayecto con n escalas son n+1 vuelos. Sin indicar cuenta como directo.
-const stops = n => [0,1,2].includes(n) ? n : 0;
+// Un trayecto con n escalas son n+1 vuelos; en tren, ninguno. Sin indicar cuenta como directo.
+const WAYS = [[0,'Directo'],[1,'1 escala'],[2,'2 escalas'],['tren','Tren']];
+const isWay = w => WAYS.some(([v]) => v===w);
+const way = w => isWay(w) ? w : 0;
 function legsIn(y) {
-  return allPeriods().flatMap(p => [{date:p.start, stops:stops(p.out)}, {date:p.end, stops:stops(p.back)}])
+  return allPeriods().flatMap(p => [{date:p.start, way:way(p.out)}, {date:p.end, way:way(p.back)}])
     .filter(l => parseInt(l.date)===y);
 }
-const nFlights = legs => legs.reduce((n,l) => n+l.stops+1, 0);
+const nFlights = legs => legs.reduce((n,l) => n+(l.way==='tren' ? 0 : l.way+1), 0);
 
 function renderFlights(legs, today) {
   const trips = allPeriods().filter(p => parseInt(p.start)===year); // cada viaje cuenta en el año de la ida
   const tripsDone = trips.filter(p => p.start<=today).length;
   const used = nFlights(legs.filter(l => l.date<=today)), all = nFlights(legs);
-  const withStop = legs.filter(l => l.stops).length;
+  const train = trips.filter(p => p.out==='tren' || p.back==='tren');
+  const trainDone = train.filter(p => p.start<=today).length;
   const card = (label,val,unit) => `<div class="card"><div class="card-label">${label}</div><div class="card-val">${val}</div><div class="card-unit">${unit}</div></div>`;
   const split = (done,left) => `<span style="color:var(--red-text)">${done} hecho${done===1?'':'s'}</span> · <span style="color:var(--yellow)">${left} pendiente${left===1?'':'s'}</span>`;
-  const legWord = n => n===1 ? 'trayecto' : 'trayectos';
   $('fly-title').innerHTML = PLANE+'Viajes y vuelos en '+year;
   $('fly-cards').innerHTML = card('Viajes ida y vuelta', trips.length, split(tripsDone, trips.length-tripsDone))
     + card('Vuelos', all, split(used, all-used))
-    + card('Directos', legs.length-withStop, legWord(legs.length-withStop)) + card('Con escala', withStop, legWord(withStop));
+    + (train.length ? card('Viajes en tren', train.length, split(trainDone, train.length-trainDone)) : '');
   const unset = allPeriods().filter(p => (parseInt(p.start)===year && p.out===undefined) || (parseInt(p.end)===year && p.back===undefined)).length;
-  $('fly-note').textContent = 'Un trayecto directo es 1 vuelo; con una escala, 2.'
-    + (unset ? ` ${unset===1 ? 'Hay 1 viaje' : `Hay ${unset} viajes`} sin indicar escalas y ${unset===1?'cuenta':'cuentan'} como directo${unset===1?'':'s'}: tócalo${unset===1?'':'s'} en Resumen para cambiarlo${unset===1?'':'s'}.` : '');
+  $('fly-note').textContent = 'Un trayecto directo es 1 vuelo; con una escala, 2; en tren, ninguno.'
+    + (unset ? ` ${unset===1 ? 'Hay 1 viaje' : `Hay ${unset} viajes`} sin indicar cómo fue y ${unset===1?'cuenta':'cuentan'} como vuelo directo: tócalo${unset===1?'':'s'} en Resumen para cambiarlo${unset===1?'':'s'}.` : '');
 }
 
 function renderStops() {
   [['out',selOut],['back',selBack]].forEach(([k,v]) => {
-    $('seg-'+k).innerHTML = ['Directo','1 escala','2 escalas'].map((txt,n) => `<button type="button" aria-pressed="${n===v}" onclick="setStops('${k}',${n})">${txt}</button>`).join('');
+    $('seg-'+k).innerHTML = WAYS.map(([w,txt],n) => `<button type="button" aria-pressed="${w===v}" onclick="setStops('${k}',WAYS[${n}][0])">${txt}</button>`).join('');
   });
 }
 function setStops(k,n) { if (k==='out') selOut=n; else selBack=n; renderStops(); }
@@ -519,7 +523,7 @@ function toggleCal(p) {
   editing = p ? {y:p.y, i:p.i} : null;
   if (!open) return;
   selStart = p ? p.start : null; selEnd = p ? p.end : null;
-  selOut = p ? stops(p.out) : 0; selBack = p ? stops(p.back) : 0;
+  selOut = p ? way(p.out) : 0; selBack = p ? way(p.back) : 0;
   renderStops();
   const now = new Date();
   calYear = p ? parseInt(p.start) : year;
@@ -596,7 +600,7 @@ async function restoreBackup(input) {
   if (!confirm(`La copia tiene ${nPeriods(list.length)}. Se añadirán ${add.length} que no tienes aquí. No se borra nada. ¿Continuar?`)) return;
   add.forEach(p => {
     const c = {start:p.start, end:p.end}, y = parseInt(p.start);
-    ['out','back'].forEach(k => { if ([0,1,2].includes(p[k])) c[k]=p[k]; });
+    ['out','back'].forEach(k => { if (isWay(p[k])) c[k]=p[k]; });
     (data[y]=data[y]||[]).push(c);
   });
   Object.values(data).forEach(l => l.sort((a,b)=>a.start.localeCompare(b.start)));
