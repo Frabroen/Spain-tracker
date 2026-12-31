@@ -93,6 +93,16 @@
     .m-col { height: 190px; border-radius: 6px; background: var(--bg3); display: flex; flex-direction: column-reverse; overflow: hidden; margin-bottom: 6px; }
     .m-days { font-size: 12px; margin-top: 2px; }
     .month.zero .m-pct, .month.zero .m-days { color: var(--text3); font-weight: 400; }
+    .m-fly { display: flex; align-items: center; justify-content: center; gap: 2px; height: 18px; margin-top: 4px; color: var(--text); font-weight: 700; }
+    .m-fly svg { width: 11px; height: 11px; flex: none; }
+    .fly-title { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; margin: 28px 0 12px; }
+    .fly-title svg { width: 18px; height: 18px; }
+    #view-meses .cards { margin-bottom: 12px; }
+    .stops { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; color: var(--text2); }
+    .seg { display: flex; background: var(--bg3); border-radius: 10px; padding: 3px; }
+    .seg button { flex: 1; min-height: 38px; border: none; border-radius: 8px; background: none; color: var(--text2); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .seg button[aria-pressed=true] { background: var(--text); color: var(--bg); }
+    .btn-save { margin-top: 14px; }
     .note { font-size: 14px; line-height: 1.45; color: var(--text2); text-align: center; }
     [hidden] { display: none !important; }
     .cal-sel-box { min-width: 0; }
@@ -124,7 +134,10 @@
       <div class="leg-item"><div class="leg-dot" style="background:var(--red)"></div>Usados</div>
       <div class="leg-item"><div class="leg-dot" style="background:var(--yellow)"></div>Pendientes</div>
     </div>
-    <p class="note">Porcentaje de cada mes que pasas en España y, debajo, los días.</p>
+    <p class="note">Porcentaje de cada mes que pasas en España. Debajo, los días y los vuelos.</p>
+    <h2 class="fly-title" id="fly-title"></h2>
+    <div class="cards" id="fly-cards"></div>
+    <p class="note" id="fly-note"></p>
   </div>
 
   <div id="view-resumen" role="tabpanel">
@@ -196,6 +209,8 @@
       </div>
       <div class="cal-grid" id="cal-grid"></div>
       <div class="cal-hint" id="cal-hint"></div>
+      <div class="stops"><span>Ida</span><div class="seg" id="seg-out"></div></div>
+      <div class="stops"><span>Vuelta</span><div class="seg" id="seg-back"></div></div>
       <button class="btn-save" id="btn-save" disabled onclick="savePeriod()">Guardar período</button>
     </div>
   </div>
@@ -225,6 +240,7 @@ const DOWS = ['L','M','X','J','V','S','D'];
 let calYear = new Date().getFullYear();
 let calMonth = new Date().getMonth();
 let selStart = null, selEnd = null, editing = null;
+let selOut = 0, selBack = 0; // escalas de la ida y de la vuelta
 const $ = id => document.getElementById(id);
 const nDays = n => n===1 ? '1 día' : n+' días';
 
@@ -353,16 +369,50 @@ function render() {
   }
 }
 
+const PLANE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>';
+
+// Cada período es un viaje: la ida vuela el día de llegada y la vuelta el de salida.
+// Un trayecto con n escalas son n+1 vuelos. Sin indicar cuenta como directo.
+const stops = n => [0,1,2].includes(n) ? n : 0;
+function legsIn(y) {
+  return allPeriods().flatMap(p => [{date:p.start, stops:stops(p.out)}, {date:p.end, stops:stops(p.back)}])
+    .filter(l => parseInt(l.date)===y);
+}
+const nFlights = legs => legs.reduce((n,l) => n+l.stops+1, 0);
+
+function renderFlights(legs, today) {
+  const used = nFlights(legs.filter(l => l.date<=today)), all = nFlights(legs);
+  const trips = allPeriods().filter(p => parseInt(p.start)===year);
+  const withStop = legs.filter(l => l.stops).length;
+  const card = (label,val,unit,color) => `<div class="card"><div class="card-label">${label}</div><div class="card-val"${color?` style="color:var(--${color})"`:''}>${val}</div><div class="card-unit">${unit}</div></div>`;
+  $('fly-title').innerHTML = PLANE+(all===1 ? '1 vuelo' : all+' vuelos')+' en '+year;
+  $('fly-cards').innerHTML = card('Hechos',used,used===1?'vuelo':'vuelos','red-text')+card('Pendientes',all-used,all-used===1?'vuelo':'vuelos','yellow')
+    +card('Directos',legs.length-withStop,legs.length-withStop===1?'trayecto':'trayectos')+card('Con escala',withStop,withStop===1?'trayecto':'trayectos');
+  const unset = allPeriods().filter(p => (parseInt(p.start)===year && p.out===undefined) || (parseInt(p.end)===year && p.back===undefined)).length;
+  $('fly-note').textContent = `${trips.length===1 ? '1 viaje empieza' : trips.length+' viajes empiezan'} en ${year}. Un trayecto directo es 1 vuelo; con una escala, 2.`
+    + (unset ? ` ${unset===1 ? 'Hay 1 viaje' : `Hay ${unset} viajes`} sin indicar escalas y ${unset===1?'cuenta':'cuentan'} como directo${unset===1?'':'s'}: tócalo${unset===1?'':'s'} en Resumen para cambiarlo${unset===1?'':'s'}.` : '');
+}
+
+function renderStops() {
+  [['out',selOut],['back',selBack]].forEach(([k,v]) => {
+    $('seg-'+k).innerHTML = ['Directo','1 escala','2 escalas'].map((txt,n) => `<button type="button" aria-pressed="${n===v}" onclick="setStops('${k}',${n})">${txt}</button>`).join('');
+  });
+}
+function setStops(k,n) { if (k==='out') selOut=n; else selBack=n; renderStops(); }
+
 function renderMonths(days, today) {
+  const legs = legsIn(year);
+  renderFlights(legs, today);
   $('months').innerHTML = MONTHS.map((name,m) => {
     const size = new Date(year,m+1,0).getDate();
     const ds = days.filter(d => parseInt(d.slice(5,7))===m+1);
     const used = ds.filter(d => d<=today).length;
+    const fl = nFlights(legs.filter(l => parseInt(l.date.slice(5,7))===m+1));
     const pct = Math.round(ds.length/size*100);
     const bar = (n,c) => n ? `<div style="height:${n/size*100}%;background:var(--${c})"></div>` : '';
-    return `<div class="month${ds.length?'':' zero'}${today.slice(0,7)===`${year}-${pad(m+1)}`?' now':''}" role="img" aria-label="${name}: ${nDays(ds.length)}, ${pct}%">
+    return `<div class="month${ds.length?'':' zero'}${today.slice(0,7)===`${year}-${pad(m+1)}`?' now':''}" role="img" aria-label="${name}: ${nDays(ds.length)}, ${pct}%, ${fl} vuelos">
       <div class="m-pct">${pct}%</div><div class="m-col">${bar(used,'red')}${bar(ds.length-used,'yellow')}</div>
-      <div class="m-name">${name.slice(0,3)}</div><div class="m-days">${ds.length}</div></div>`;
+      <div class="m-name">${name.slice(0,3)}</div><div class="m-days">${ds.length}</div><div class="m-fly">${fl ? PLANE+fl : ''}</div></div>`;
   }).join('');
 }
 
@@ -465,6 +515,8 @@ function toggleCal(p) {
   editing = p ? {y:p.y, i:p.i} : null;
   if (!open) return;
   selStart = p ? p.start : null; selEnd = p ? p.end : null;
+  selOut = p ? stops(p.out) : 0; selBack = p ? stops(p.back) : 0;
+  renderStops();
   const now = new Date();
   calYear = p ? parseInt(p.start) : year;
   calMonth = p ? parseInt(p.start.slice(5,7))-1 : year===now.getFullYear() ? now.getMonth() : 0;
@@ -482,7 +534,7 @@ function savePeriod() {
   }
   const y = parseInt(selStart);
   if (!data[y]) data[y]=[];
-  data[y].push({start:selStart,end:selEnd});
+  data[y].push({start:selStart, end:selEnd, out:selOut, back:selBack});
   data[y].sort((a,b)=>a.start.localeCompare(b.start));
   if (year<y || year>parseInt(selEnd)) year=y;
   save(); toggleCal(); render();
@@ -538,7 +590,11 @@ async function restoreBackup(input) {
   const add = list.filter(p => !have.has(p.start+p.end) && have.add(p.start+p.end));
   if (!add.length) { alert('Ya tienes todos los períodos de esa copia.'); return; }
   if (!confirm(`La copia tiene ${nPeriods(list.length)}. Se añadirán ${add.length} que no tienes aquí. No se borra nada. ¿Continuar?`)) return;
-  add.forEach(({start,end}) => { const y=parseInt(start); (data[y]=data[y]||[]).push({start,end}); });
+  add.forEach(p => {
+    const c = {start:p.start, end:p.end}, y = parseInt(p.start);
+    ['out','back'].forEach(k => { if ([0,1,2].includes(p[k])) c[k]=p[k]; });
+    (data[y]=data[y]||[]).push(c);
+  });
   Object.values(data).forEach(l => l.sort((a,b)=>a.start.localeCompare(b.start)));
   save(); render();
 }
