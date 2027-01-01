@@ -118,6 +118,11 @@
     .price-row label.bad { box-shadow: inset 0 0 0 1.5px var(--red-text); }
     .price-row input { flex: 1; width: 100%; min-width: 0; height: 44px; border: none; outline: none; background: none; color: var(--text); font: inherit; font-size: 16px; font-weight: 600; text-align: right; }
     .price-hint { font-size: 13px; line-height: 1.4; color: var(--text2); margin-top: 6px; }
+    #price-trains { margin-top: 8px; }
+    #lab-tback { grid-column: 2; }
+    .leg { display: flex; gap: 8px; }
+    .leg .seg { flex: 3; min-width: 0; }
+    .leg .seg-train { flex: 1; }
     .btn-save { margin-top: 14px; }
     .note { font-size: 14px; line-height: 1.45; color: var(--text2); text-align: center; }
     [hidden] { display: none !important; }
@@ -227,12 +232,16 @@
       </div>
       <div class="cal-grid" id="cal-grid"></div>
       <div class="cal-hint" id="cal-hint"></div>
-      <div class="stops"><span>Ida</span><div class="seg" id="seg-out"></div></div>
-      <div class="stops"><span>Vuelta</span><div class="seg" id="seg-back"></div></div>
+      <div class="stops"><span>Ida</span><div class="leg"><div class="seg" id="seg-out"></div><div class="seg seg-train" id="train-out"></div></div></div>
+      <div class="stops"><span>Vuelta</span><div class="leg"><div class="seg" id="seg-back"></div><div class="seg seg-train" id="train-back"></div></div></div>
       <div class="stops"><div class="price-head">Precio de los billetes (opcional)<div class="seg" id="seg-cur"></div></div>
         <div class="price-row">
-          <label id="lab-out">Ida<input id="price-out" type="text" inputmode="decimal" autocomplete="off" oninput="checkPrices()"></label>
-          <label id="lab-back">Vuelta<input id="price-back" type="text" inputmode="decimal" autocomplete="off" oninput="checkPrices()"></label>
+          <label id="lab-out">Vuelo ida<input id="price-out" type="text" inputmode="decimal" autocomplete="off" oninput="checkPrices()"></label>
+          <label id="lab-back">Vuelo vuelta<input id="price-back" type="text" inputmode="decimal" autocomplete="off" oninput="checkPrices()"></label>
+        </div>
+        <div class="price-row" id="price-trains">
+          <label id="lab-tout">Tren ida<input id="price-tout" type="text" inputmode="decimal" autocomplete="off" oninput="checkPrices()"></label>
+          <label id="lab-tback">Tren vuelta<input id="price-tback" type="text" inputmode="decimal" autocomplete="off" oninput="checkPrices()"></label>
         </div>
         <p class="price-hint" id="price-hint"></p>
       </div>
@@ -259,6 +268,23 @@
 const KEY = 'spain_tracker_v1';
 let data = {};
 try { data = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e) {}
+// Antes el tren se elegía en lugar del vuelo. Ahora se suma: 'tren' pasa a vuelo directo + tren
+function splitTrain(p) {
+  let changed = false;
+  [['out','tOut','pOut','pTOut'],['back','tBack','pBack','pTBack']].forEach(([w,t,fly,tr]) => {
+    if (p[w]!=='tren') return;
+    p[w] = 0; p[t] = true; changed = true;
+    if (p[fly]!==undefined) { p[tr] = p[fly]; delete p[fly]; }
+  });
+  return changed;
+}
+try {
+  const before = JSON.stringify(data);
+  if (Object.values(data).flat().map(splitTrain).some(Boolean)) {
+    localStorage.setItem(KEY+'_antes_tren', before);
+    localStorage.setItem(KEY, JSON.stringify(data));
+  }
+} catch(e) {}
 let year = new Date().getFullYear();
 const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const DOWS = ['L','M','X','J','V','S','D'];
@@ -266,7 +292,8 @@ let calYear = new Date().getFullYear();
 let calMonth = new Date().getMonth();
 let selStart = null, selEnd = null, editing = null;
 let selCur = 'EUR';
-let selOut = 0, selBack = 0; // cómo son la ida y la vuelta: 0, 1 o 2 escalas, o 'tren'
+let selOut = 0, selBack = 0; // escalas de la ida y de la vuelta: 0, 1 o 2
+let selTOut = false, selTBack = false; // si además hay tren a la ida o a la vuelta
 const $ = id => document.getElementById(id);
 const nDays = n => n===1 ? '1 día' : n+' días';
 
@@ -398,22 +425,22 @@ function render() {
 const PLANE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>';
 
 // Cada período es un viaje: la ida vuela el día de llegada y la vuelta el de salida.
-// Un trayecto con n escalas son n+1 vuelos; en tren, ninguno. Sin indicar cuenta como directo.
-const WAYS = [[0,'Directo'],[1,'1 escala'],[2,'2 escalas'],['tren','Tren']];
+// Un trayecto con n escalas son n+1 vuelos. Sin indicar cuenta como directo. El tren va aparte (tOut, tBack).
+const WAYS = [[0,'Directo'],[1,'1 escala'],[2,'2 escalas']];
 const isWay = w => WAYS.some(([v]) => v===w);
 const way = w => isWay(w) ? w : 0;
 function legsIn(y) {
-  return allPeriods().flatMap(p => [{date:p.start, way:way(p.out)}, {date:p.end, way:way(p.back)}])
+  return allPeriods().flatMap(p => [{date:p.start, way:way(p.out), train:p.tOut===true}, {date:p.end, way:way(p.back), train:p.tBack===true}])
     .filter(l => parseInt(l.date)===y);
 }
-const nFlights = legs => legs.reduce((n,l) => n+(l.way==='tren' ? 0 : l.way+1), 0);
+const nFlights = legs => legs.reduce((n,l) => n+l.way+1, 0);
 
 function renderFlights(legs, today) {
   const trips = allPeriods().filter(p => parseInt(p.start)===year); // cada viaje cuenta en el año de la ida
   const tripsDone = trips.filter(p => p.start<=today).length;
   const used = nFlights(legs.filter(l => l.date<=today)), all = nFlights(legs);
-  const train = trips.filter(p => p.out==='tren' || p.back==='tren');
-  const trainDone = train.filter(p => p.start<=today).length;
+  const train = legs.filter(l => l.train);
+  const trainDone = train.filter(l => l.date<=today).length;
   const card = (label,val,unit) => `<div class="card"><div class="card-label">${label}</div><div class="card-val">${val}</div><div class="card-unit">${unit}</div></div>`;
   const split = (done,left) => `<span style="color:var(--red-text)">${done} hecho${done===1?'':'s'}</span><span style="color:var(--yellow)">${left} pendiente${left===1?'':'s'}</span>`;
   $('fly-title').innerHTML = PLANE+'Viajes y vuelos en '+year;
@@ -421,11 +448,12 @@ function renderFlights(legs, today) {
     + card('Vuelos', all, split(used, all-used))
     + card('Trenes', train.length, split(trainDone, train.length-trainDone));
   const unset = allPeriods().filter(p => (parseInt(p.start)===year && p.out===undefined) || (parseInt(p.end)===year && p.back===undefined)).length;
-  $('fly-note').textContent = 'Cada viaje es ida y vuelta. Un trayecto directo es 1 vuelo; con una escala, 2; en tren, ninguno.'
+  $('fly-note').textContent = 'Cada viaje es ida y vuelta. Un trayecto directo es 1 vuelo; con una escala, 2. Cada tren de ida o de vuelta cuenta como 1.'
     + (unset ? ` ${unset===1 ? 'Hay 1 viaje' : `Hay ${unset} viajes`} sin indicar cómo fue y ${unset===1?'cuenta':'cuentan'} como vuelo directo: tócalo${unset===1?'':'s'} en Resumen para cambiarlo${unset===1?'':'s'}.` : '');
 }
 
-// ── Precios ── pOut y pBack son lo que costó la ida y la vuelta; cur, la moneda
+// ── Precios ── pOut y pBack son los vuelos de ida y vuelta; pTOut y pTBack, los trenes; cur, la moneda
+const PRICES = ['pOut','pBack','pTOut','pTBack'];
 const CURS = {EUR:'€', DKK:'kr'};
 const isPrice = n => typeof n==='number' && n>=0 && n<100000;
 // Acepta 89,50 · 89.50 · 1.250 · 1.250,75. Devuelve undefined si está vacío y NaN si no se entiende
@@ -441,10 +469,11 @@ function money(n, cur) {
   const r = Math.round(n*100)/100;
   return r.toLocaleString('es-ES', {minimumFractionDigits: r%1 ? 2 : 0, maximumFractionDigits:2, useGrouping:'always'})+' '+CURS[cur];
 }
-const tripCost = p => (p.pOut||0)+(p.pBack||0);
+const trainCost = p => (p.pTOut||0)+(p.pTBack||0);
+const tripCost = p => (p.pOut||0)+(p.pBack||0)+trainCost(p);
 
 function checkPrices() {
-  const bad = ['out','back'].filter(k => {
+  const bad = ['out','back'].concat(selTOut?'tout':[], selTBack?'tback':[]).filter(k => {
     const no = Number.isNaN(parsePrice($('price-'+k).value));
     $('lab-'+k).classList.toggle('bad', no);
     return no;
@@ -466,7 +495,7 @@ function toggleCost(open = $('cost').hidden) {
 
 function renderCosts() {
   const trips = allPeriods().filter(p => parseInt(p.start)===year);
-  const priced = trips.filter(p => isPrice(p.pOut)||isPrice(p.pBack));
+  const priced = trips.filter(p => PRICES.some(k => isPrice(p[k])));
   const card = (label,val,unit) => `<div class="card"><div class="card-label">${label}</div><div class="card-val">${val}</div><div class="card-unit">${unit}</div></div>`;
   const when = p => fmtFull(p.start).slice(0,-5)+' → '+fmtFull(p.end).slice(0,-5);
   const nTrips = n => n===1 ? '1 viaje' : n+' viajes';
@@ -476,7 +505,7 @@ function renderCosts() {
   curs.forEach(c => {
     const list = priced.filter(p => (p.cur||'EUR')===c).sort((a,b) => tripCost(a)-tripCost(b));
     const total = list.reduce((n,p) => n+tripCost(p), 0);
-    const train = list.reduce((n,p) => n+(p.out==='tren' ? p.pOut||0 : 0)+(p.back==='tren' ? p.pBack||0 : 0), 0);
+    const train = list.reduce((n,p) => n+trainCost(p), 0);
     const low = list[0], high = list[list.length-1];
     html += '<div class="cards cost">'+card('Total', money(total,c), nTrips(list.length))+card('Media por viaje', money(total/list.length,c), 'ida y vuelta')
       + (list.length>1 ? card('Más barato', money(tripCost(low),c), when(low))+card('Más caro', money(tripCost(high),c), when(high)) : '')
@@ -492,7 +521,13 @@ function renderStops() {
   [['out',selOut],['back',selBack]].forEach(([k,v]) => {
     $('seg-'+k).innerHTML = WAYS.map(([w,txt],n) => `<button type="button" aria-pressed="${w===v}" onclick="setStops('${k}',WAYS[${n}][0])">${txt}</button>`).join('');
   });
+  [['out',selTOut,'ida'],['back',selTBack,'vuelta']].forEach(([k,on,txt]) => {
+    $('train-'+k).innerHTML = `<button type="button" aria-pressed="${on}" aria-label="Tren de ${txt}" onclick="setTrain('${k}')">${on?'✓':'+'} Tren</button>`;
+    $('lab-t'+k).hidden = !on;
+  });
+  $('price-trains').hidden = !selTOut && !selTBack;
 }
+function setTrain(k) { if (k==='out') selTOut=!selTOut; else selTBack=!selTBack; renderStops(); checkPrices(); }
 function setStops(k,n) { if (k==='out') selOut=n; else selBack=n; renderStops(); }
 
 function renderMonths(days, today) {
@@ -613,9 +648,11 @@ function toggleCal(p) {
   if (!open) return;
   selStart = p ? p.start : null; selEnd = p ? p.end : null;
   selOut = p ? way(p.out) : 0; selBack = p ? way(p.back) : 0;
+  selTOut = !!p && p.tOut===true; selTBack = !!p && p.tBack===true;
   renderStops();
   const show = n => isPrice(n) ? String(n).replace('.',',') : '';
   $('price-out').value = p ? show(p.pOut) : ''; $('price-back').value = p ? show(p.pBack) : '';
+  $('price-tout').value = p ? show(p.pTOut) : ''; $('price-tback').value = p ? show(p.pTBack) : '';
   setCur(p&&CURS[p.cur] ? p.cur : selCur);
   checkPrices();
   const now = new Date();
@@ -631,10 +668,12 @@ function savePeriod() {
   if (!selStart||!selEnd) return;
   if (!checkPrices()) { $('lab-out').scrollIntoView({block:'center'}); return; }
   const p = {start:selStart, end:selEnd, out:selOut, back:selBack};
-  const pOut = parsePrice($('price-out').value), pBack = parsePrice($('price-back').value);
-  if (pOut!==undefined) p.pOut = pOut;
-  if (pBack!==undefined) p.pBack = pBack;
-  if (pOut!==undefined || pBack!==undefined) p.cur = selCur;
+  if (selTOut) p.tOut = true;
+  if (selTBack) p.tBack = true;
+  [['pOut','out',true],['pBack','back',true],['pTOut','tout',selTOut],['pTBack','tback',selTBack]].forEach(([k,id,use]) => {
+    const n = use ? parsePrice($('price-'+id).value) : undefined;
+    if (n!==undefined) { p[k] = n; p.cur = selCur; }
+  });
   if (editing) {
     data[editing.y].splice(editing.i,1);
     if (!data[editing.y].length) delete data[editing.y];
@@ -698,9 +737,11 @@ async function restoreBackup(input) {
   if (!add.length) { alert('Ya tienes todos los períodos de esa copia.'); return; }
   if (!confirm(`La copia tiene ${nPeriods(list.length)}. Se añadirán ${add.length} que no tienes aquí. No se borra nada. ¿Continuar?`)) return;
   add.forEach(p => {
+    splitTrain(p);
     const c = {start:p.start, end:p.end}, y = parseInt(p.start);
     ['out','back'].forEach(k => { if (isWay(p[k])) c[k]=p[k]; });
-    ['pOut','pBack'].forEach(k => { if (isPrice(p[k])) c[k]=p[k]; });
+    ['tOut','tBack'].forEach(k => { if (p[k]===true) c[k]=true; });
+    PRICES.forEach(k => { if (isPrice(p[k])) c[k]=p[k]; });
     if (Object.keys(CURS).includes(p.cur)) c.cur=p.cur;
     (data[y]=data[y]||[]).push(c);
   });
